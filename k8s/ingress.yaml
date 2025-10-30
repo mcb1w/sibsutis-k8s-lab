@@ -1,0 +1,19 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: is341s30-simple-server-ingress
+  labels:
+    owner: is341s30
+spec:
+  ingressClassName: traefik-dev
+  rules:
+  host: your-login.hawk-dev.example.com  # ← пример;
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: is341s30-simple-server-svc
+            port:
+              number: 80

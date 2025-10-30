@@ -1,0 +1,38 @@
+stages:
+  - build
+  - deploy
+
+variables:
+  DOCKER_BUILDKIT: "1"
+  DOCKER_TLS_CERTDIR: "/certs"
+
+build_job:
+  stage: build
+  image: docker:24
+  services:
+    - name: docker:24-dind
+      command: ["--insecure-registry=cr.hawk.csc.sibsutis.ru"]
+  before_script:
+    - docker info
+    - docker login -u "$HAWK_REGISTRY_USER" -p "$HAWK_REGISTRY_PASSWORD" "$HAWK_REGISTRY"
+  script:
+    - docker build -t "$HAWK_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA" .
+    - docker push "$HAWK_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"
+    - echo "IMAGE_TAG=$CI_COMMIT_SHORT_SHA" > build.env
+  artifacts:
+    reports:
+      dotenv: build.env
+
+deploy_job:
+  stage: deploy
+  image: dtzar/helm-kubectl:3.14.0
+  script:
+    - |
+      mkdir -p ~/.kube
+      cp "$KUBECONFIG" ~/.kube/config
+      chmod 600 ~/.kube/config
+      sed -i "s|__IMAGE__|$HAWK_REGISTRY_IMAGE:$IMAGE_TAG|g" k8s/deployment.yaml
+      kubectl apply -f k8s/ -n is341
+      kubectl rollout status deployment/is341s30-simple-server -n is341 --timeout=180s
+      kubectl get all,ingress -n is341
+      echo "Application available at: http://<your-login>.hawk-dev.csc.sibsutis.ru"

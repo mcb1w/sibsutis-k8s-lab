@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: is341s30-simple-server-svc
+  labels:
+    app: is341s30-simple-server
+    owner: is341s30
+spec:
+  selector:
+    app: is341s30-simple-server
+    owner: is341s30
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8088
+  type: ClusterIP
